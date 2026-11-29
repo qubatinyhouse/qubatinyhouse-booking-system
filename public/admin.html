@@ -1304,9 +1304,9 @@ Rezervasiya göstəricisi rezervasiya bazasından yüklənir. Gəlir və xərc y
 <div class="panel" style="padding:12px">
  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 8px 14px">
   <div><h3 style="margin:0 0 6px">Təmizlik tapşırıqları</h3><div class="sub">Tapşırıq yarat, işçi təyin et, tamamlanma statusunu və ödəniş tarixçəsini izlə</div></div>
-  <button class="btn" type="button" onclick="document.getElementById('cleaningFrame').contentWindow.location.reload()">Yenilə</button>
+  <button class="btn" type="button" onclick="(function(){const f=document.getElementById('cleaningFrame');if(f)f.src='/finance.html?view=cleaning&v='+Date.now()})()">Yenilə</button>
  </div>
- <iframe id="cleaningFrame" title="Quba Tiny House təmizlik işləri" src="/finance.html?view=cleaning" loading="eager" style="display:block;width:100%;height:1100px;border:1px solid var(--border);border-radius:12px;background:#f3f5f8"></iframe>
+ <iframe id="cleaningFrame" title="Quba Tiny House təmizlik işləri" src="/finance.html?view=cleaning&v=20261130" loading="eager" style="display:block;width:100%;height:1100px;border:1px solid var(--border);border-radius:12px;background:#f3f5f8"></iframe>
  <p class="notice" style="margin:12px 0 0">Tapşırıqlar mövcud cleaning_tasks cədvəlində saxlanılır. Tamamlanmış işin pul ödənişini İşçilər bölməsində “Təmizlik haqqı” kimi qeyd edin; bu, maliyyə xərcinə daxil edilir.</p>
 </div>
 </section>
