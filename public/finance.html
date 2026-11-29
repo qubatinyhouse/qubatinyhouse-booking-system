@@ -1155,7 +1155,7 @@ async function saveHouseSettings(id){
 async function loadCleaningTasks(){
   const host=document.getElementById("cleaningTaskList");
   if(!host)return;
-  const {data,error}=await client.from("cleaning_tasks").select("id,house_type,house_name,task_date,employee_id,status,amount,notes").order("task_date",{ascending:false}).limit(100);
+  const {data,error}=await client.from("cleaning_tasks").select("id,house_type,house_name,task_date,employee_id,status,amount,notes,created_at").order("task_date",{ascending:false}).order("created_at",{ascending:false}).range(0,999);
   if(error){host.textContent="Tapşırıqlar yüklənmədi: "+error.message;return;}
   const {data:payments,error:paymentError}=await client.from("cleaning_task_payments").select("cleaning_task_id,amount,payment_date,payment_method");
   if(paymentError){host.textContent="Təmizlik ödənişləri yüklənmədi: "+paymentError.message;return;}
