@@ -52,6 +52,13 @@ button.secondary{background:#edf1ed;color:#294536;border:1px solid var(--line)}.
 <button id="addDebt">Borcu yadda saxla</button><p class="message" id="addMessage"></p></section>
 <section class="card"><h2>Kommunal ödənişi et</h2><div class="grid">
 <label>Kommunal bölməsi<select id="paymentCategory"><option value="">Xidmət seçin</option><option value="Qaz">Qaz</option><option value="Su">Su</option><option value="Elektrik">İşıq</option><option value="Zibil">Zibil</option><option value="İnternet">İnternet</option></select></label>
+<label>Təchizatçı / Qurum<input id="manualProvider" placeholder="Məsələn: Azərişıq, Azəriqaz, Bələdiyyə"></label>
+<label>Abonent kodu<input id="manualAccount" placeholder="Abonent kodu (istəyə bağlı)"></label>
+<label>Daxil edilən borc (AZN)<input id="manualDebtAmount" type="number" min="0.01" step="0.01" placeholder="Borc məbləği"></label>
+<label>Hesablaşma dövrü<input id="manualBillingPeriod" type="date"></label>
+<label>Son ödəniş tarixi<input id="manualDueDate" type="date"></label>
+<label>Qeyd<input id="manualDebtNotes" maxlength="500" placeholder="Borc haqqında qeyd"></label>
+<button id="saveManualDebt" class="secondary" type="button">Borcu yadda saxla</button><p class="message" id="manualDebtMessage" aria-live="polite"></p>
 <label>Borc seçin<select id="paymentUtility" disabled><option value="">Əvvəl xidmət seçin</option></select></label>
 <label>Ödəniş məbləği (AZN)<input id="paymentAmount" type="number" min="0.01" step="0.01"></label>
 <label>Ödəniş üsulu<select id="paymentMethod"><option value="cash">Nağd</option><option value="card">Kart</option></select></label>
@@ -97,6 +104,17 @@ async function addDebt(){
  $("addMessage").textContent="Kommunal borc yadda saxlanıldı.";
  ["provider","account","amount","billingPeriod","dueDate","notes"].forEach(id=>$(id).value="");await refresh();
 }
+async function saveManualDebt(){
+ const category=$("paymentCategory").value,utility_type=category==="İşıq"?"Elektrik":category,provider=$("manualProvider").value.trim(),account_number=$("manualAccount").value.trim(),amount=Number($("manualDebtAmount").value),billing_period=$("manualBillingPeriod").value||null,due_date=$("manualDueDate").value||null,notes=$("manualDebtNotes").value.trim();
+ if(!utility_type||!provider||!Number.isFinite(amount)||amount<=0){$("manualDebtMessage").textContent="Xidmət növünü, təchizatçını və düzgün borc məbləğini daxil edin.";return}
+ $("saveManualDebt").disabled=true;$("manualDebtMessage").textContent="Borc yadda saxlanılır...";
+ const {error}=await db.from("utilities").insert({utility_type,provider,account_number:account_number||null,amount,billing_period,due_date,notes:notes||null,status:"pending",paid_amount:0,commission:0});
+ $("saveManualDebt").disabled=false;
+ if(error){$("manualDebtMessage").textContent="Borc əlavə edilmədi: "+error.message;return}
+ $("manualDebtMessage").textContent="Borc yadda saxlanıldı. İndi aşağıdan həmin borcu seçib ödəniş edə bilərsiniz.";
+ ["manualProvider","manualAccount","manualDebtAmount","manualBillingPeriod","manualDueDate","manualDebtNotes"].forEach(id=>$(id).value="");
+ await refresh();
+}
 async function payDebt(){
  const p_utility_id=$("paymentUtility").value,p_amount=Number($("paymentAmount").value),p_payment_method=$("paymentMethod").value,p_notes=$("paymentNotes").value.trim();
  if(!p_utility_id||!Number.isFinite(p_amount)||p_amount<=0){$("paymentMessage").textContent="Borc və düzgün ödəniş məbləği seçin.";return}
@@ -119,6 +137,6 @@ async function connectSharedSession(){
  await showApp();
  db.auth.onAuthStateChange((_event,session)=>{if(!session){$("app").innerHTML='<section class="card"><h2>Sessiya bağlandı</h2><p class="muted">Davam etmək üçün əsas Admin panelə yenidən daxil olun.</p></section>'}});
 }
-$("paymentCategory").addEventListener("change",updatePaymentDebtOptions);$("addDebt").addEventListener("click",addDebt);$("savePayment").addEventListener("click",payDebt);
+$("paymentCategory").addEventListener("change",updatePaymentDebtOptions);$("saveManualDebt").addEventListener("click",saveManualDebt);$("addDebt").addEventListener("click",addDebt);$("savePayment").addEventListener("click",payDebt);
 connectSharedSession();
 </script></body></html>
