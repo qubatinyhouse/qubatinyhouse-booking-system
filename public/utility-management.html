@@ -65,6 +65,7 @@ let db=null;
 const $=id=>document.getElementById(id),money=n=>Number(n||0).toLocaleString("az-AZ",{minimumFractionDigits:2,maximumFractionDigits:2})+" AZN";
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let debts=[];
+function updatePaymentDebtOptions(){const category=$("paymentCategory").value;const matching=debts.filter(x=>Number(x.amount||0)>Number(x.paid_amount||0)&&x.utility_type===category);$("paymentUtility").disabled=!category;$("paymentUtility").innerHTML='<option value="">'+(category?"Borc seçin":"Əvvəl xidmət seçin")+'</option>'+matching.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.provider||"Təchizatçı göstərilməyib")+' — qalıq '+money(Number(x.amount)-Number(x.paid_amount||0))+'</option>').join("");if(category&&!matching.length)$("paymentUtility").innerHTML='<option value="">Bu xidmət üzrə açıq borc yoxdur</option>';}
 async function loadDebts(){
  const {data,error}=await db.from("utilities").select("id,utility_type,provider,account_number,amount,paid_amount,due_date,billing_period,status,notes").order("due_date",{ascending:true});
  if(error){$("debtList").textContent="Borclar yüklənmədi: "+error.message;return}
@@ -72,7 +73,7 @@ async function loadDebts(){
  debts.forEach(x=>{total+=Number(x.amount||0);paid+=Number(x.paid_amount||0);balance+=Math.max(0,Number(x.amount||0)-Number(x.paid_amount||0))});
  $("totalDebt").textContent=money(total);$("totalPaid").textContent=money(paid);$("totalBalance").textContent=money(balance);
  const open=debts.filter(x=>Number(x.amount||0)>Number(x.paid_amount||0));
- function updatePaymentDebtOptions(){const category=$("paymentCategory").value;const matching=debts.filter(x=>Number(x.amount||0)>Number(x.paid_amount||0)&&x.utility_type===category);$("paymentUtility").disabled=!category;$("paymentUtility").innerHTML='<option value="">'+(category?"Borc seçin":"Əvvəl xidmət seçin")+'</option>'+matching.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.provider||"Təchizatçı göstərilməyib")+' — qalıq '+money(Number(x.amount)-Number(x.paid_amount||0))+'</option>').join("");if(category&&!matching.length)$("paymentUtility").innerHTML='<option value="">Bu xidmət üzrə açıq borc yoxdur</option>';}
+ 
  $("debtList").innerHTML=debts.length?'<div class="table-wrap"><table><thead><tr><th>Xidmət</th><th>Təchizatçı</th><th>Abonent</th><th>Borc</th><th>Ödənilib</th><th>Qalıq</th><th>Son tarix</th><th>Status</th></tr></thead><tbody>'+
  debts.map(x=>{const left=Math.max(0,Number(x.amount)-Number(x.paid_amount||0));return '<tr><td>'+esc(x.utility_type)+'</td><td>'+esc(x.provider||"—")+'</td><td>'+esc(x.account_number||"—")+'</td><td>'+money(x.amount)+'</td><td>'+money(x.paid_amount)+'</td><td>'+money(left)+'</td><td>'+esc(x.due_date||"—")+'</td><td>'+(left<=0?'<span class="pill">Ödənilib</span>':(x.status==="pending"?"Gözləyir":"Qismən ödənilib"))+'</td></tr>'}).join("")+
  '</tbody></table></div>':'<p>Hələ kommunal borc əlavə edilməyib.</p>';
