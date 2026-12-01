@@ -51,7 +51,8 @@ button.secondary{background:#edf1ed;color:#294536;border:1px solid var(--line)}.
 </div><label>Qeyd<input id="notes" maxlength="500" placeholder="Əlavə məlumat"></label>
 <button id="addDebt">Borcu yadda saxla</button><p class="message" id="addMessage"></p></section>
 <section class="card"><h2>Kommunal ödənişi et</h2><div class="grid">
-<label>Borc seçin<select id="paymentUtility"><option value="">Kommunal borc seçin</option></select></label>
+<label>Kommunal bölməsi<select id="paymentCategory"><option value="">Xidmət seçin</option><option value="Qaz">Qaz</option><option value="Su">Su</option><option value="Elektrik">İşıq</option><option value="Zibil">Zibil</option><option value="İnternet">İnternet</option></select></label>
+<label>Borc seçin<select id="paymentUtility" disabled><option value="">Əvvəl xidmət seçin</option></select></label>
 <label>Ödəniş məbləği (AZN)<input id="paymentAmount" type="number" min="0.01" step="0.01"></label>
 <label>Ödəniş üsulu<select id="paymentMethod"><option value="cash">Nağd</option><option value="card">Kart</option></select></label>
 </div><label>Qeyd<input id="paymentNotes" maxlength="500" placeholder="Ödəniş haqqında qeyd"></label>
@@ -71,7 +72,7 @@ async function loadDebts(){
  debts.forEach(x=>{total+=Number(x.amount||0);paid+=Number(x.paid_amount||0);balance+=Math.max(0,Number(x.amount||0)-Number(x.paid_amount||0))});
  $("totalDebt").textContent=money(total);$("totalPaid").textContent=money(paid);$("totalBalance").textContent=money(balance);
  const open=debts.filter(x=>Number(x.amount||0)>Number(x.paid_amount||0));
- $("paymentUtility").innerHTML='<option value="">Kommunal borc seçin</option>'+open.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.utility_type)+' — '+esc(x.provider||"")+' — qalıq '+money(Number(x.amount)-Number(x.paid_amount||0))+'</option>').join("");
+ function updatePaymentDebtOptions(){const category=$("paymentCategory").value;const matching=debts.filter(x=>Number(x.amount||0)>Number(x.paid_amount||0)&&x.utility_type===category);$("paymentUtility").disabled=!category;$("paymentUtility").innerHTML='<option value="">'+(category?"Borc seçin":"Əvvəl xidmət seçin")+'</option>'+matching.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.provider||"Təchizatçı göstərilməyib")+' — qalıq '+money(Number(x.amount)-Number(x.paid_amount||0))+'</option>').join("");if(category&&!matching.length)$("paymentUtility").innerHTML='<option value="">Bu xidmət üzrə açıq borc yoxdur</option>';}
  $("debtList").innerHTML=debts.length?'<div class="table-wrap"><table><thead><tr><th>Xidmət</th><th>Təchizatçı</th><th>Abonent</th><th>Borc</th><th>Ödənilib</th><th>Qalıq</th><th>Son tarix</th><th>Status</th></tr></thead><tbody>'+
  debts.map(x=>{const left=Math.max(0,Number(x.amount)-Number(x.paid_amount||0));return '<tr><td>'+esc(x.utility_type)+'</td><td>'+esc(x.provider||"—")+'</td><td>'+esc(x.account_number||"—")+'</td><td>'+money(x.amount)+'</td><td>'+money(x.paid_amount)+'</td><td>'+money(left)+'</td><td>'+esc(x.due_date||"—")+'</td><td>'+(left<=0?'<span class="pill">Ödənilib</span>':(x.status==="pending"?"Gözləyir":"Qismən ödənilib"))+'</td></tr>'}).join("")+
  '</tbody></table></div>':'<p>Hələ kommunal borc əlavə edilməyib.</p>';
@@ -84,7 +85,7 @@ async function loadPayments(){
  data.map(p=>{const u=byId[p.utility_id]||{};return '<tr><td>'+esc(p.payment_date||"—")+'</td><td>'+esc(u.utility_type||"—")+'</td><td>'+esc(u.provider||"—")+'</td><td>'+money(p.amount)+'</td><td>'+esc(p.payment_method||"—")+'</td><td>'+esc(p.notes||"—")+'</td></tr>'}).join("")+
  '</tbody></table></div>':'<p>Hələ kommunal ödənişi qeydə alınmayıb.</p>';
 }
-async function refresh(){await loadDebts();await loadPayments()}
+async function refresh(){await loadDebts();updatePaymentDebtOptions();await loadPayments()}
 async function addDebt(){
  const utility_type=$("utilityType").value,provider=$("provider").value.trim(),account_number=$("account").value.trim(),amount=Number($("amount").value),due_date=$("dueDate").value||null,billing_period=$("billingPeriod").value||null,notes=$("notes").value.trim();
  if(!provider||!Number.isFinite(amount)||amount<=0){$("addMessage").textContent="Təchizatçı və düzgün borc məbləği daxil edin.";return}
@@ -117,6 +118,6 @@ async function connectSharedSession(){
  await showApp();
  db.auth.onAuthStateChange((_event,session)=>{if(!session){$("app").innerHTML='<section class="card"><h2>Sessiya bağlandı</h2><p class="muted">Davam etmək üçün əsas Admin panelə yenidən daxil olun.</p></section>'}});
 }
-$("addDebt").addEventListener("click",addDebt);$("savePayment").addEventListener("click",payDebt);
+$("paymentCategory").addEventListener("change",updatePaymentDebtOptions);$("addDebt").addEventListener("click",addDebt);$("savePayment").addEventListener("click",payDebt);
 connectSharedSession();
 </script></body></html>
