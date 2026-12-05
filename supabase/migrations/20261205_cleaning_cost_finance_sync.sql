@@ -35,7 +35,7 @@ declare
   v_employee_name text;
   v_description text;
 begin
-  if new.status = 'completed' then
+  if new.status = 'completed' and coalesce(new.amount, 0) > 0 then
     if new.employee_id is not null then
       select e.full_name
         into v_employee_name
