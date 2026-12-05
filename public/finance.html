@@ -718,6 +718,7 @@ let monthlyBookingIncome = 0;
             monthlyBookingIncome += amount;
         }
     } else if (item.transaction_type === "expense") {
+        if (item.category === "Təmizlik ödənişi") return; // Xərc tapşırıq tamamlananda tanınır; ödəniş yalnız pul hərəkətidir.
         const scope = item.expense_scope || "business";
         if (scope === "personal") monthlyPersonalExpense += amount;
         else if (scope === "owner_draw") monthlyOwnerDraw += amount;
@@ -765,6 +766,7 @@ let dailyIncome = 0, dailyExpense = 0, dailyRefunds = 0, dailyPersonalOutflow = 
   if (item.transaction_date === selectedDay) {
     if (item.transaction_type === "income") dailyIncome += amount;
     else if (item.transaction_type === "expense") {
+      if (item.category === "Təmizlik ödənişi") return; // Təkrar xərc sayılmasın.
       const scope = item.expense_scope || "business";
       if (scope === "business" && item.category === "Rezervasiya üzrə geri qaytarılma") dailyRefunds += amount;
       else if (scope === "business") dailyExpense += amount;
@@ -774,6 +776,7 @@ let dailyIncome = 0, dailyExpense = 0, dailyRefunds = 0, dailyPersonalOutflow = 
   if (String(item.transaction_date || "").slice(0,4) === selectedYear) {
     if (item.transaction_type === "income") yearlyIncome += amount;
     else if (item.transaction_type === "expense") {
+      if (item.category === "Təmizlik ödənişi") return; // Təkrar xərc sayılmasın.
       const scope = item.expense_scope || "business";
       if (scope === "business" && item.category === "Rezervasiya üzrə geri qaytarılma") yearlyRefunds += amount;
       else if (scope === "business") yearlyExpense += amount;
@@ -815,6 +818,7 @@ let currentIncome = 0, currentExpense = 0, currentRefunds = 0, currentPersonalEx
   const amount = Number(item.amount || 0);
   if (item.transaction_type === "income") currentIncome += amount;
   else if (item.transaction_type === "expense") {
+    if (item.category === "Təmizlik ödənişi") return; // Təkrar xərc sayılmasın.
     const scope = item.expense_scope || "business";
     if (scope === "personal") currentPersonalExpense += amount;
     else if (scope === "owner_draw") currentOwnerDraw += amount;
@@ -826,11 +830,12 @@ const expenseGroups = {
   "Instagram reklamları":0,
   "Səhər yeməyi":0,
   "Kommunal xərclər":0,
+  "Təmizlik xərcləri":0,
   "İşçilərə ödənişlər":0,
   "Digər xərclər":0
 };
 (transactions || []).forEach(item => {
-  if(item.transaction_type!=="expense" || (item.expense_scope || "business")!=="business" || item.category==="Rezervasiya üzrə geri qaytarılma" || !item.transaction_date || item.transaction_date.slice(0,7)!==currentMonth) return;
+  if(item.transaction_type!=="expense" || (item.expense_scope || "business")!=="business" || item.category==="Rezervasiya üzrə geri qaytarılma" || item.category==="Təmizlik ödənişi" || !item.transaction_date || item.transaction_date.slice(0,7)!==currentMonth) return;
   const category=String(item.category||"");
   const description=String(item.description||"");
   const text=(category+" "+description).toLocaleLowerCase("az").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[əı]/g,ch=>ch==="ə"?"e":"i");
@@ -838,7 +843,8 @@ const expenseGroups = {
   if(/instagram|insta|meta ads|facebook ads/.test(text)) group="Instagram reklamları";
   else if(/seher yemeyi|breakfast|qida|erzaq/.test(text)) group="Səhər yeməyi";
   else if(/kommunal|qaz|azerigas|su techiz|isiq|elektrik|internet/.test(text)) group="Kommunal xərclər";
-  else if(/maas|maaş|temizlik|isci|emek haqqi|salary/.test(text)) group="İşçilərə ödənişlər";
+  else if(/temizlik|cleaning/.test(text)) group="Təmizlik xərcləri";
+  else if(/maas|maaş|isci|emek haqqi|salary/.test(text)) group="İşçilərə ödənişlər";
   expenseGroups[group]+=Math.max(0,Number(item.amount||0));
 });
 const expenseBreakdown=Object.entries(expenseGroups)
