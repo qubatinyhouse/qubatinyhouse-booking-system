@@ -830,6 +830,7 @@ const expenseGroups = {
   "Instagram reklamları":0,
   "Səhər yeməyi":0,
   "Kommunal xərclər":0,
+  "Təmizlik xərcləri":0,
   "İşçilərə ödənişlər":0,
   "Digər xərclər":0
 };
@@ -842,7 +843,8 @@ const expenseGroups = {
   if(/instagram|insta|meta ads|facebook ads/.test(text)) group="Instagram reklamları";
   else if(/seher yemeyi|breakfast|qida|erzaq/.test(text)) group="Səhər yeməyi";
   else if(/kommunal|qaz|azerigas|su techiz|isiq|elektrik|internet/.test(text)) group="Kommunal xərclər";
-  else if(/maas|maaş|temizlik|isci|emek haqqi|salary/.test(text)) group="İşçilərə ödənişlər";
+  else if(/temizlik|cleaning/.test(text)) group="Təmizlik xərcləri";
+  else if(/maas|maaş|isci|emek haqqi|salary/.test(text)) group="İşçilərə ödənişlər";
   expenseGroups[group]+=Math.max(0,Number(item.amount||0));
 });
 const expenseBreakdown=Object.entries(expenseGroups)
