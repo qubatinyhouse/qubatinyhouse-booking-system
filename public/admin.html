@@ -834,12 +834,17 @@ tbody tr:hover{background:#f8f8f2}
 <div class="card">
 <div class="card-label">Şəxsi xərclər</div>
 <div class="card-value" id="personalExpense">— AZN</div>
-<div class="card-note" id="personalExpenseNote">Biznes əməliyyatlarına aid olmayan şəxsi xərclər</div>
+<div class="card-note" id="personalExpenseNote">QTH biznes mənfəətinə daxil edilməyən şəxsi xərclər</div>
 </div>
 <div class="card">
-<div class="card-label">Yekun qalıq — bütün çıxışlardan sonra</div>
+<div class="card-label">Biznesin xalis nəticəsi</div>
+<div class="card-value" id="businessNetProfit">— AZN</div>
+<div class="card-note" id="businessNetProfitNote">Daxilolmalar − biznes xərcləri − rezervasiya qaytarılmaları</div>
+</div>
+<div class="card">
+<div class="card-label">Pul qalığı — bütün çıxışlardan sonra</div>
 <div class="card-value" id="remainingAfterExpenses">— AZN</div>
-<div class="card-note" id="remainingAfterExpensesNote">Daxilolmalar − biznes xərcləri − qaytarılma − şəxsi çıxışlar − sahibkarın götürməsi</div>
+<div class="card-note" id="remainingAfterExpensesNote">Biznesin xalis nəticəsi − şəxsi xərclər − sahibkarın kassadan götürməsi</div>
 </div>
 <div class="card">
 <div class="card-label">Ümumi rezervasiyalar</div>
@@ -1791,11 +1796,16 @@ window.addEventListener("message", (event) => {
   if (personalExpenseNode) personalExpenseNode.textContent = fmt(personalExpense);
   const personalExpenseNote = document.getElementById("personalExpenseNote");
   if (personalExpenseNote) personalExpenseNote.textContent = "Ayrıca uçota alınmış şəxsi xərclər";
-  const remainingAfterExpenses = Number(data.income || 0) - Number(data.expense || 0) - Number(data.refunds || 0) - personalExpense - ownerDraw;
+  const businessNetProfit = Number(data.income || 0) - Number(data.expense || 0) - Number(data.refunds || 0);
+  const businessNetProfitNode = document.getElementById("businessNetProfit");
+  if (businessNetProfitNode) businessNetProfitNode.textContent = fmt(businessNetProfit);
+  const businessNetProfitNote = document.getElementById("businessNetProfitNote");
+  if (businessNetProfitNote) businessNetProfitNote.textContent = "Daxilolmalar " + fmt(data.income) + " − biznes xərcləri " + fmt(data.expense) + " − qaytarılma " + fmt(data.refunds || 0);
+  const remainingAfterExpenses = businessNetProfit - personalExpense - ownerDraw;
   const remainingNode = document.getElementById("remainingAfterExpenses");
   if (remainingNode) remainingNode.textContent = fmt(remainingAfterExpenses);
   const remainingNote = document.getElementById("remainingAfterExpensesNote");
-  if (remainingNote) remainingNote.textContent = "Daxilolmalar " + fmt(data.income) + " − biznes xərcləri " + fmt(data.expense) + " − qaytarılma " + fmt(data.refunds || 0) + " − şəxsi xərclər " + fmt(personalExpense) + " − sahibkarın götürməsi " + fmt(ownerDraw);
+  if (remainingNote) remainingNote.textContent = "Biznes xalis nəticəsi " + fmt(businessNetProfit) + " − şəxsi xərclər " + fmt(personalExpense) + " − sahibkarın götürməsi " + fmt(ownerDraw);
   const note = document.querySelector("#dashboard .notice");
   if (note) note.textContent = "Maliyyə göstəriciləri təsdiqlənmiş maliyyə sessiyasından yeniləndi (" + String(data.month || "") + ").";
   document.querySelectorAll("#dashboard .card-note").forEach((el, i) => {
