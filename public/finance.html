@@ -364,6 +364,18 @@ Salam, administrator!
   <option value="">İşçi seçin</option>
 </select>
 
+<div id="salaryEmployeeDebt" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0" aria-live="polite">
+  <div style="background:#f7f7f2;border:1px solid #e8e3d8;border-radius:10px;padding:12px">
+    <small style="display:block;color:#758078">Qalıq borc (əvvəlki aylar)</small>
+    <strong id="salaryPreviousDebt" style="display:block;font-size:20px;color:#294735;margin-top:6px">—</strong>
+  </div>
+  <div style="background:#f7f7f2;border:1px solid #e8e3d8;border-radius:10px;padding:12px">
+    <small id="salaryCurrentDebtLabel" style="display:block;color:#758078">Cari ayın borcu</small>
+    <strong id="salaryCurrentMonthDebt" style="display:block;font-size:20px;color:#294735;margin-top:6px">—</strong>
+  </div>
+  <p id="salaryDebtMessage" class="muted" style="grid-column:1/-1;margin:0">Borcu görmək üçün işçi seçin.</p>
+</div>
+
 <label>Ödəniş məbləği (AZN)</label>
 <input id="salaryAmount" type="number" min="0.01" step="0.01">
 
@@ -979,6 +991,42 @@ async function addFinanceTransaction() {
 // QUBA TINY HOUSE - MAAS MODULU
 // =====================================
 
+async function loadSelectedEmployeeDebt(){
+  const employeeId=document.getElementById("salaryEmployee")?.value;
+  const previousNode=document.getElementById("salaryPreviousDebt");
+  const currentNode=document.getElementById("salaryCurrentMonthDebt");
+  const labelNode=document.getElementById("salaryCurrentDebtLabel");
+  const message=document.getElementById("salaryDebtMessage");
+  if(!previousNode||!currentNode||!message)return;
+  if(!employeeId){
+    previousNode.textContent="—";currentNode.textContent="—";
+    message.textContent="Borcu görmək üçün işçi seçin.";
+    return;
+  }
+  previousNode.textContent="Yüklənir…";currentNode.textContent="Yüklənir…";
+  message.textContent="İşçinin borc məlumatları yoxlanılır…";
+  try{
+    const month=localDate.slice(0,7);
+    const {data,error}=await client.rpc("qth_get_employee_payroll_summary",{p_month:month});
+    if(error)throw error;
+    const people=Array.isArray(data?.employees)?data.employees:[];
+    const person=people.find(item=>String(item.id)===String(employeeId));
+    if(!person){
+      previousNode.textContent=money(0);currentNode.textContent=money(0);
+      message.textContent="Seçilmiş işçi üçün bu dövr üzrə borc məlumatı tapılmadı.";
+      return;
+    }
+    previousNode.textContent=money(person.previousDebt||0);
+    currentNode.textContent=money(person.currentMonthDebt||0);
+    if(labelNode)labelNode.textContent="Cari ayın borcu ("+month+")";
+    message.textContent="Ümumi ödənilməli məbləğ: "+money(person.totalDue||0)+". Ödəniş dövrünün başlanğıc ayına aid edilir.";
+  }catch(error){
+    previousNode.textContent="Yüklənmədi";currentNode.textContent="Yüklənmədi";
+    message.textContent="Borc məlumatı alınmadı: "+error.message;
+    console.error("İşçi borcu yüklənmədi:",error);
+  }
+}
+
 async function payEmployeeSalary(
     employeeId,
     amount,
@@ -1023,7 +1071,8 @@ async function payEmployeeSalary(
         await Promise.all([
             loadData(),
             loadSalaryPaymentHistory(),
-            loadSalaryEmployees()
+            loadSalaryEmployees(),
+            loadSelectedEmployeeDebt()
         ]);
     } catch (error) {
         msg.textContent = "Xəta: " + error.message;
@@ -1248,6 +1297,8 @@ async function submitUtilityPayment(){
   document.getElementById("utilityPaymentNotes").value="";
   await loadData(); await loadUtilityRecords();
 }
+document.getElementById("salaryEmployee")?.addEventListener("change",loadSelectedEmployeeDebt);
+
 async function loadSalaryEmployees() {
   const select = document.getElementById("salaryEmployee");
 
