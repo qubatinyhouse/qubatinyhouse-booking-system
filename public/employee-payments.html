@@ -191,9 +191,11 @@ async function savePayment(){
    (obr.data||[]).forEach(x=>{const m=String(x.balance_month).slice(0,7);buckets[m]=(buckets[m]||0)+Number(x.amount||0)});
    (wr.data||[]).forEach(x=>{const m=String(x.task_date).slice(0,7);buckets[m]=(buckets[m]||0)+Number(x.amount||0)});
    (pr.data||[]).filter(x=>(x.notes||"").startsWith("Təmizlik haqqı")).forEach(x=>{const m=String(x.period_start||"").slice(0,7);if(m)buckets[m]=(buckets[m]||0)-Number(x.amount||0)});
-   const months=Object.keys(buckets).sort().map(m=>({month:m,balance:Math.max(0,buckets[m])})).filter(x=>x.balance>0);
+   const paymentMonth=payment_date.slice(0,7);
+   const months=Object.keys(buckets).sort().map(m=>({month:m,balance:Math.max(0,buckets[m])})).filter(x=>x.balance>0&&(category==="Təmizlik haqqı"?x.month===paymentMonth:x.month<paymentMonth));
    const totalDebt=months.reduce((a,x)=>a+x.balance,0);
-   if(amount>totalDebt+0.001)throw new Error("Daxil edilən məbləğ qalıq təmizlik borcundan çoxdur. Hazırkı borc: "+money(totalDebt));
+   if(totalDebt<=0.001)throw new Error(category==="Təmizlik haqqı"?"Cari ay üzrə ödənilməmiş təmizlik borcu yoxdur.":"Əvvəlki aylardan qalan təmizlik borcu yoxdur.");
+   if(amount>totalDebt+0.001)throw new Error("Daxil edilən məbləğ seçilmiş dövrün qalıq borcundan çoxdur. Hazırkı borc: "+money(totalDebt));
    let left=amount;
    for(const item of months){
     if(left<=0.001)break;
@@ -204,7 +206,7 @@ async function savePayment(){
     if(error)throw error;
     left=Number((left-part).toFixed(2));
    }
-   msg.textContent=category==="Qalıq borcun ödənişi"?"Qalıq borc ödənişi qeydə alındı. Ən köhnə ayın borcundan başlayaraq azaldıldı.":"Cari təmizlik haqqı ödənişi qeydə alındı. Ən köhnə borcdan başlayaraq azaldıldı.";
+   msg.textContent=category==="Qalıq borcun ödənişi"?"Qalıq borc ödənişi qeydə alındı. Ən köhnə ayın borcundan başlayaraq azaldıldı.":"Cari ayın təmizlik haqqı ödənişi qeydə alındı. Yalnız cari ayın borcu azaldıldı.";
   }else{
    const {error}=await db.rpc("pay_employee_compensation",{p_employee_id:employee_id,p_amount:amount,p_payment_date:payment_date,p_payment_method:payment_method,p_period_start:period_start,p_period_end:period_end,p_notes:notes,p_category:category});
    if(error)throw error;
