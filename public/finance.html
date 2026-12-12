@@ -1070,10 +1070,10 @@ async function payEmployeeSalary(
 
         await Promise.all([
             loadData(),
-            loadSalaryPaymentHistory(),
-            loadSalaryEmployees(),
-            loadSelectedEmployeeDebt()
+            loadSalaryPaymentHistory()
         ]);
+        await loadSalaryEmployees();
+        await loadSelectedEmployeeDebt();
     } catch (error) {
         msg.textContent = "Xəta: " + error.message;
         msg.style.color = "red";
