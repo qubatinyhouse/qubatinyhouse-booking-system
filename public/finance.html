@@ -1301,6 +1301,7 @@ document.getElementById("salaryEmployee")?.addEventListener("change",loadSelecte
 
 async function loadSalaryEmployees() {
   const select = document.getElementById("salaryEmployee");
+  const previouslySelectedEmployee = select?.value || "";
 
   select.innerHTML = '<option value="">İşçi seçin</option>';
 
@@ -1328,6 +1329,9 @@ async function loadSalaryEmployees() {
     option.textContent = employee.full_name;
     select.appendChild(option);
   });
+  if (previouslySelectedEmployee && (data || []).some(employee => employee.id === previouslySelectedEmployee)) {
+    select.value = previouslySelectedEmployee;
+  }
 } 
 
 document.getElementById("reportMonth").addEventListener("change", loadData);
